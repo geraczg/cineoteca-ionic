@@ -1,0 +1,47 @@
+@switch (page()) {
+  @case ('inicio') {
+    <section class="hero" style="--hero: url(hero.jpg)">
+      <div><p class="eyebrow">Biblioteca de películas</p><h1>¿Qué vemos hoy?</h1>
+      <p>Explora el catálogo y guarda las películas que quieres ver.</p>
+      <ion-button routerLink="/buscar">Buscar películas</ion-button></div>
+    </section>
+    <h2>Selección de Cineoteca</h2>
+    <div class="rail">@for (item of catalog.selections; track item.id) { <a class="card" [routerLink]="['/pelicula', item.id]"><div class="poster"><img [src]="item.poster" alt="" (error)="hideBroken($event)"></div><strong>{{ item.title }}</strong><small>{{ item.year }} · {{ item.genre }}</small></a> }</div>
+    @for (shelf of shelves(); track shelf.title) {
+      <h2>{{ shelf.title }}</h2>
+      <div class="rail">@for (item of shelf.movies.slice(0, 16); track item.id) { <a class="card" [routerLink]="['/pelicula', item.id]"><div class="poster"><img loading="lazy" [src]="item.poster || null" alt="" (error)="hideBroken($event)"></div><strong>{{ item.title }}</strong></a> }</div>
+    }
+  }
+  @case ('buscar') {
+    <h1>Busca una película</h1>
+    <ion-searchbar aria-label="Título de película" placeholder="Escribe un título" [value]="query()" (ionInput)="search($event.detail.value ?? '')" />
+    @if (!query().trim()) { <p>Prueba con «Matrix» o «Batman».</p> }
+    @else if (!busy() && !results().length) { <p role="status">No encontramos películas con ese título.</p> }
+    <div class="grid">@for (item of results(); track item.id) { <a class="card" [routerLink]="['/pelicula', item.id]"><div class="poster"><img loading="lazy" [src]="item.poster || null" alt="" (error)="hideBroken($event)"></div><strong>{{ item.title }}</strong><small>{{ item.genre }}</small></a> }</div>
+  }
+  @case ('favoritos') {
+    <h1>Favoritos</h1>
+    @if (!groups().length) { <p>Tu lista está vacía. Abre una película para guardarla aquí.</p><ion-button routerLink="/inicio">Explorar películas</ion-button> }
+    @for (group of groups(); track group.title) {
+      <h2>{{ group.title }}</h2>
+      <div class="rail">@for (item of group.movies; track item.id) { <a class="card" [routerLink]="['/pelicula', item.id]"><div class="poster"><img [src]="item.poster || null" alt="" (error)="hideBroken($event)"></div><strong>{{ item.title }}</strong></a> }</div>
+    }
+  }
+  @case ('detalle') {
+    <a class="back" routerLink="/inicio">← Volver al catálogo</a>
+    @if (movie(); as item) {
+      <article class="detail"><div class="poster"><img [src]="item.poster || null" alt="" (error)="hideBroken($event)"></div>
+      <div><p class="eyebrow">{{ item.genre }} @if (item.year) { · {{ item.year }} }</p>
+      <h1>{{ item.title }}</h1>
+      @if (item.overview) { <p>{{ item.overview }}</p> } @else { <p>El catálogo en línea no incluye una sinopsis para este título.</p> }
+      @if (item.cast?.length) { <h2>Reparto</h2><p>{{ item.cast?.join(', ') }}</p> }
+      @if (item.id.startsWith('wiki-')) { <p><a class="back" [href]="'https://es.wikipedia.org/?curid=' + item.id.slice(5)" target="_blank" rel="noopener">Fuente en Wikipedia</a> · Texto CC BY-SA</p> }
+      <ion-button (click)="toggle(item)">{{ favorites.contains(item.id) ? 'Quitar de favoritos' : 'Guardar en favoritos' }}</ion-button></div></article>
+    }
+  }
+}
+@if (busy()) { <p role="status">Consultando catálogo…</p> }
+@if (status()) { <p role="status">{{ status() }}</p> }
+<p aria-live="polite">{{ announcement() }}</p>
+
+
